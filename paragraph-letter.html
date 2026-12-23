@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paragraph Opposite Letter Typing</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #f8f9fa;
+      color: #212529;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .card {
+      background-color: #ffffff;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 16px;
+      padding: 20px 18px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      border: 1px solid #e9ecef;
+      text-align: center;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 14px;
+      color: #6c757d;
+      font-weight: 600;
+    }
+
+    .stats {
+      display: flex;
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: #f8f9fa;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid #e9ecef;
+      font-size: 13px;
+    }
+
+    .stat-box.correct { color: #198754; }
+    .stat-box.wrong { color: #dc3545; }
+
+    .paragraph-box {
+      background-color: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 12px;
+      padding: 18px 14px;
+      text-align: left;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.7;
+      letter-spacing: 2px;
+      margin-bottom: 18px;
+      user-select: none;
+      word-wrap: break-word;
+    }
+
+    .char {
+      display: inline-block;
+      padding: 0 2px;
+      border-radius: 5px;
+      color: #adb5bd;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .char.done {
+      color: #198754;
+      background-color: transparent;
+    }
+
+    .char.current {
+      color: #0d6efd;
+      background-color: #e7f1ff;
+      border-bottom: 3px solid #0d6efd;
+    }
+
+    .char.space {
+      width: 10px;
+    }
+
+    .current-info {
+      font-size: 15px;
+      color: #495057;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .current-info span {
+      color: #0d6efd;
+      font-size: 18px;
+    }
+
+    .input-wrap {
+      margin-bottom: 12px;
+    }
+
+    input[type="text"] {
+      width: 130px;
+      padding: 12px;
+      font-size: 28px;
+      font-weight: 700;
+      text-align: center;
+      text-transform: uppercase;
+      border: 2px solid #dee2e6;
+      border-radius: 12px;
+      outline: none;
+      background-color: #ffffff;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    input[type="text"]:focus {
+      border-color: #0d6efd;
+    }
+
+    input.is-correct {
+      border-color: #198754;
+      background-color: #f0fdf4;
+      color: #198754;
+    }
+
+    input.is-wrong {
+      border-color: #dc3545;
+      background-color: #fef2f2;
+      color: #dc3545;
+    }
+
+    .feedback {
+      min-height: 24px;
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .feedback.right { color: #198754; }
+    .feedback.bad { color: #dc3545; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      border-top: 1px solid #e9ecef;
+      padding-top: 14px;
+    }
+
+    button {
+      flex: 1;
+      padding: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 10px;
+      background-color: #f8f9fa;
+      color: #495057;
+      border: 1px solid #dee2e6;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="header">
+      <span>उल्टा अक्षर टाइपिंग (A↔Z)</span>
+      <div class="stats">
+        <div class="stat-box correct">सही: <span id="correctCount">0</span></div>
+        <div class="stat-box wrong">गलत: <span id="wrongCount">0</span></div>
+      </div>
+    </div>
+
+    <div class="paragraph-box" id="paragraphBox"></div>
+
+    <div class="current-info" id="currentInfo">
+      अगला अक्षर: <span id="targetLetter">B</span>
+    </div>
+
+    <div class="input-wrap">
+      <input type="text" id="answerInput" maxlength="1" placeholder="?" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="controls">
+      <button onclick="loadNewParagraph()">नया पैराग्राफ</button>
+      <button onclick="restartCurrent()">फिर से शुरू करें</button>
+    </div>
+  </div>
+
+  <script>
+    const subjects = [
+      "BOY", "GIRL", "KING", "DOG", "CAT", "BIRD", "LION", "TIGER",
+      "MAN", "HERO", "FISH", "WOLF", "BEAR", "STAR", "WIND", "SUN",
+      "MOON", "SHIP", "TEAM", "DEER", "FOX", "KIDS", "ANT", "BEE",
+      "COW", "DUCK", "FROG", "GOAT", "HAWK", "LAMB"
+    ];
+
+    const verbs = [
+      "RUN", "JUMP", "WALK", "READ", "PLAY", "SING", "SWIM", "FLY",
+      "WORK", "MOVE", "DRAW", "RIDE", "FIND", "LOOK", "HELP", "GROW",
+      "CALL", "KEEP", "OPEN", "SAVE", "TURN", "WAIT", "HOLD", "SHOW"
+    ];
+
+    const adverbs = [
+      "FAST", "SLOW", "WELL", "HARD", "SAFE", "CALM", "COOL", "WARM",
+      "BOLD", "WISE", "KIND", "NEAT", "FINE", "PURE", "DEEP", "HIGH",
+      "LONG", "FREE", "TRUE", "SOFT", "LOUD", "WILD", "REAL", "GOLD"
+    ];
+
+    const places = [
+      "IN PARK", "AT HOME", "ON ROAD", "IN SKY", "BY LAKE", "ON HILL",
+      "AT NIGHT", "IN RAIN", "ON LAND", "BY SEA", "IN SUN", "AT DAWN",
+      "IN CITY", "ON FARM", "BY TREE", "IN WOOD", "AT NOON", "IN CAMP",
+      "ON SHIP", "BY WALL", "IN HALL", "AT GATE", "ON ROOF", "IN ROOM"
+    ];
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateParagraph() {
+      const style = Math.floor(Math.random() * 3);
+      if (style === 0) {
+        return `${pick(subjects)} ${pick(verbs)} ${pick(adverbs)} ${pick(places)}`;
+      } else if (style === 1) {
+        return `${pick(adverbs)} ${pick(subjects)} ${pick(verbs)} ${pick(places)}`;
+      } else {
+        return `${pick(subjects)} ${pick(verbs)} AND ${pick(subjects)} ${pick(verbs)}`;
+      }
+    }
+
+    // किसी भी अक्षर (A-Z) का उल्टा अक्षर निकालने का फ़ंक्शन
+    function getOppositeLetter(ch) {
+      return String.fromCharCode(155 - ch.charCodeAt(0)); // 65 ('A') + 90 ('Z') = 155
+    }
+
+    let currentText = "";
+    let charSpans = [];
+    let currentIndex = 0;
+    let correctScore = 0;
+    let wrongScore = 0;
+    let lastParagraph = "";
+    let isLocked = false;
+
+    const paragraphBox = document.getElementById("paragraphBox");
+    const currentInfoEl = document.getElementById("currentInfo");
+    const inputEl = document.getElementById("answerInput");
+    const feedbackEl = document.getElementById("feedback");
+    const correctEl = document.getElementById("correctCount");
+    const wrongEl = document.getElementById("wrongCount");
+
+    function renderParagraph(text) {
+      currentText = text.toUpperCase();
+      paragraphBox.innerHTML = "";
+      charSpans = [];
+
+      for (let i = 0; i < currentText.length; i++) {
+        const ch = currentText[i];
+        const span = document.createElement("span");
+        if (ch === " ") {
+          span.className = "char space";
+          span.textContent = " ";
+        } else {
+          span.className = "char";
+          span.textContent = ch;
+        }
+        paragraphBox.appendChild(span);
+        charSpans.push(span);
+      }
+
+      currentIndex = 0;
+      moveToNextLetter();
+    }
+
+    function moveToNextLetter() {
+      while (currentIndex < currentText.length && currentText[currentIndex] === " ") {
+        currentIndex++;
+      }
+
+      if (currentIndex >= currentText.length) {
+        currentInfoEl.innerHTML = "<span>पूरा हो गया! 🎉</span>";
+        feedbackEl.textContent = "नया पैराग्राफ लोड हो रहा है...";
+        feedbackEl.className = "feedback right";
+        isLocked = true;
+        setTimeout(loadNewParagraph, 1200);
+        return;
+      }
+
+      charSpans[currentIndex].classList.add("current");
+      const targetEl = document.getElementById("targetLetter");
+      if (targetEl) targetEl.textContent = currentText[currentIndex];
+      inputEl.value = "";
+      inputEl.className = "";
+      isLocked = false;
+      inputEl.focus();
+    }
+
+    function loadNewParagraph() {
+      let picked;
+      do {
+        picked = generateParagraph();
+      } while (picked === lastParagraph);
+      lastParagraph = picked;
+
+      currentInfoEl.innerHTML = 'अगला अक्षर: <span id="targetLetter"></span>';
+      feedbackEl.textContent = "";
+      feedbackEl.className = "feedback";
+      renderParagraph(picked);
+    }
+
+    function restartCurrent() {
+      correctScore = 0;
+      wrongScore = 0;
+      correctEl.textContent = "0";
+      wrongEl.textContent = "0";
+      currentInfoEl.innerHTML = 'अगला अक्षर: <span id="targetLetter"></span>';
+      feedbackEl.textContent = "";
+      feedbackEl.className = "feedback";
+      renderParagraph(currentText);
+    }
+
+    inputEl.addEventListener("input", function () {
+      if (isLocked || currentIndex >= currentText.length) return;
+
+      const raw = inputEl.value.trim().toUpperCase();
+      if (raw === "") return;
+
+      // सिर्फ अंग्रेज़ी अक्षर (A-Z) स्वीकार करें
+      if (!/^[A-Z]$/.test(raw)) {
+        inputEl.value = "";
+        return;
+      }
+
+      const targetChar = currentText[currentIndex];
+      const expectedChar = getOppositeLetter(targetChar);
+
+      if (raw === expectedChar) {
+        isLocked = true;
+        correctScore++;
+        correctEl.textContent = correctScore;
+
+        charSpans[currentIndex].classList.remove("current");
+        charSpans[currentIndex].classList.add("done");
+
+        inputEl.className = "is-correct";
+        feedbackEl.textContent = `सही! ${targetChar} ↔ ${expectedChar}`;
+        feedbackEl.className = "feedback right";
+
+        currentIndex++;
+        setTimeout(() => {
+          feedbackEl.textContent = "";
+          moveToNextLetter();
+        }, 180);
+      } else {
+        isLocked = true;
+        wrongScore++;
+        wrongEl.textContent = wrongScore;
+        inputEl.className = "is-wrong";
+        feedbackEl.textContent = `गलत! ${targetChar} का उल्टा ${expectedChar} होता है`;
+        feedbackEl.className = "feedback bad";
+        setTimeout(() => {
+          inputEl.value = "";
+          inputEl.className = "";
+          isLocked = false;
+          inputEl.focus();
+        }, 650);
+      }
+    });
+
+    loadNewParagraph();
+  </script>
+
+</body>
+</html>
