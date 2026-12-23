@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alphabet Wrap-Around (Mod 26) Quiz</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #f8f9fa;
+      color: #212529;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .card {
+      background-color: #ffffff;
+      width: 100%;
+      max-width: 400px;
+      border-radius: 16px;
+      padding: 24px 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      border: 1px solid #e9ecef;
+      text-align: center;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      font-size: 14px;
+      color: #6c757d;
+      font-weight: 600;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: #f8f9fa;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #e9ecef;
+    }
+
+    .stat-box.correct { color: #198754; }
+    .stat-box.wrong { color: #dc3545; }
+
+    .question-display {
+      font-size: 62px;
+      font-weight: 800;
+      color: #0d6efd;
+      margin: 16px 0 12px;
+      line-height: 1.1;
+      letter-spacing: 2px;
+      user-select: none;
+    }
+
+    .prompt-text {
+      font-size: 14px;
+      color: #495057;
+      margin-bottom: 18px;
+    }
+
+    .input-wrap {
+      margin-bottom: 14px;
+    }
+
+    input[type="text"] {
+      width: 120px;
+      padding: 14px;
+      font-size: 32px;
+      font-weight: 700;
+      text-align: center;
+      text-transform: uppercase;
+      border: 2px solid #dee2e6;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s, background-color 0.2s;
+      background-color: #ffffff;
+    }
+
+    input[type="text"]:focus {
+      border-color: #0d6efd;
+    }
+
+    input.is-correct {
+      border-color: #198754;
+      background-color: #f0fdf4;
+      color: #198754;
+    }
+
+    input.is-wrong {
+      border-color: #dc3545;
+      background-color: #fef2f2;
+      color: #dc3545;
+    }
+
+    .feedback {
+      min-height: 46px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .feedback.right { color: #198754; }
+    .feedback.bad { color: #dc3545; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      border-top: 1px solid #e9ecef;
+      padding-top: 16px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      background-color: #f8f9fa;
+      color: #495057;
+      border: 1px solid #dee2e6;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="header">
+      <span>A-Z जोड़ / घटाव (Mod 26)</span>
+      <div class="stats">
+        <div class="stat-box correct">सही: <span id="correctCount">0</span></div>
+        <div class="stat-box wrong">गलत: <span id="wrongCount">0</span></div>
+      </div>
+    </div>
+
+    <div class="question-display" id="question">Z + B</div>
+    <p class="prompt-text">26 वाले रूल से सही अक्षर (A-Z) टाइप करें</p>
+
+    <div class="input-wrap">
+      <input type="text" id="answerInput" maxlength="1" placeholder="?" autocomplete="off" autocorrect="off" autocapitalize="characters">
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="controls">
+      <button onclick="resetQuiz()">रीसेट करें</button>
+      <button onclick="nextQuestion()">स्किप करें</button>
+    </div>
+  </div>
+
+  <script>
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    let currentDisplay = "";
+    let currentAnswer = "";
+    let currentExplain = "";
+    let lastDisplay = "";
+    let correctScore = 0;
+    let wrongScore = 0;
+    let isLocked = false;
+
+    const questionEl = document.getElementById("question");
+    const inputEl = document.getElementById("answerInput");
+    const feedbackEl = document.getElementById("feedback");
+    const correctEl = document.getElementById("correctCount");
+    const wrongEl = document.getElementById("wrongCount");
+
+    function randNum() {
+      return Math.floor(Math.random() * 26) + 1; // 1 से 26
+    }
+
+    function nextQuestion() {
+      let display = "";
+      let answerLetter = "";
+      let explain = "";
+
+      do {
+        const n1 = randNum();
+        const n2 = randNum();
+        const op = Math.random() > 0.5 ? "+" : "-";
+        const l1 = letters[n1 - 1];
+        const l2 = letters[n2 - 1];
+        display = `${l1} ${op} ${l2}`;
+
+        if (op === "+") {
+          const sum = n1 + n2;
+          const mod = ((sum - 1) % 26) + 1;
+          answerLetter = letters[mod - 1];
+          if (sum > 26) {
+            explain = `${n1} + ${n2} = ${sum} → ${sum} - 26 = ${mod} (${answerLetter})`;
+          } else {
+            explain = `${n1} + ${n2} = ${sum} (${answerLetter})`;
+          }
+        } else {
+          const diff = n1 - n2;
+          const mod = ((diff - 1 + 26) % 26) + 1;
+          answerLetter = letters[mod - 1];
+          if (diff <= 0) {
+            explain = `${n1} - ${n2} = ${diff} → ${diff} + 26 = ${mod} (${answerLetter})`;
+          } else {
+            explain = `${n1} - ${n2} = ${diff} (${answerLetter})`;
+          }
+        }
+      } while (display === lastDisplay);
+
+      lastDisplay = display;
+      currentDisplay = display;
+      currentAnswer = answerLetter;
+      currentExplain = explain;
+
+      questionEl.textContent = currentDisplay;
+      inputEl.value = "";
+      inputEl.className = "";
+      feedbackEl.textContent = "";
+      feedbackEl.className = "feedback";
+      isLocked = false;
+      inputEl.focus();
+    }
+
+    inputEl.addEventListener("input", function () {
+      if (isLocked) return;
+
+      const raw = inputEl.value.trim().toUpperCase();
+      if (!raw) return;
+
+      if (!/^[A-Z]$/.test(raw)) {
+        inputEl.value = "";
+        return;
+      }
+
+      isLocked = true;
+      if (raw === currentAnswer) {
+        correctScore++;
+        correctEl.textContent = correctScore;
+        inputEl.className = "is-correct";
+        feedbackEl.innerHTML = `सही! ${currentAnswer}<br>${currentExplain}`;
+        feedbackEl.className = "feedback right";
+        setTimeout(nextQuestion, 1000);
+      } else {
+        wrongScore++;
+        wrongEl.textContent = wrongScore;
+        inputEl.className = "is-wrong";
+        feedbackEl.innerHTML = `गलत! सही जवाब: ${currentAnswer}<br>${currentExplain}`;
+        feedbackEl.className = "feedback bad";
+        setTimeout(nextQuestion, 1700);
+      }
+    });
+
+    function resetQuiz() {
+      correctScore = 0;
+      wrongScore = 0;
+      correctEl.textContent = "0";
+      wrongEl.textContent = "0";
+      nextQuestion();
+    }
+
+    nextQuestion();
+  </script>
+
+</body>
+</html>

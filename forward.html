@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A to Z Serial Number Quiz</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #f8f9fa;
+      color: #212529;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .card {
+      background-color: #ffffff;
+      width: 100%;
+      max-width: 400px;
+      border-radius: 16px;
+      padding: 24px 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      border: 1px solid #e9ecef;
+      text-align: center;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      font-size: 14px;
+      color: #6c757d;
+      font-weight: 600;
+    }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: #f8f9fa;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #e9ecef;
+    }
+
+    .stat-box.correct { color: #198754; }
+    .stat-box.wrong { color: #dc3545; }
+
+    .letter-display {
+      font-size: 100px;
+      font-weight: 800;
+      color: #0d6efd;
+      margin: 12px 0;
+      line-height: 1;
+      letter-spacing: 2px;
+      user-select: none;
+    }
+
+    .prompt-text {
+      font-size: 15px;
+      color: #495057;
+      margin-bottom: 18px;
+    }
+
+    .input-wrap {
+      margin-bottom: 14px;
+    }
+
+    input[type="number"] {
+      width: 140px;
+      padding: 14px;
+      font-size: 28px;
+      font-weight: 700;
+      text-align: center;
+      border: 2px solid #dee2e6;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s, background-color 0.2s;
+      background-color: #ffffff;
+    }
+
+    input[type="number"]:focus {
+      border-color: #0d6efd;
+    }
+
+    input.is-correct {
+      border-color: #198754;
+      background-color: #f0fdf4;
+      color: #198754;
+    }
+
+    input.is-wrong {
+      border-color: #dc3545;
+      background-color: #fef2f2;
+      color: #dc3545;
+    }
+
+    .feedback {
+      min-height: 28px;
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .feedback.right { color: #198754; }
+    .feedback.bad { color: #dc3545; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      border-top: 1px solid #e9ecef;
+      padding-top: 16px;
+    }
+
+    button {
+      flex: 1;
+      padding: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background-color: #f8f9fa;
+      color: #495057;
+      border: 1px solid #dee2e6;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="header">
+      <span>A - Z ऑटो प्रैक्टिस</span>
+      <div class="stats">
+        <div class="stat-box correct">सही: <span id="correctCount">0</span></div>
+        <div class="stat-box wrong">गलत: <span id="wrongCount">0</span></div>
+      </div>
+    </div>
+
+    <div class="letter-display" id="letter">M</div>
+    <p class="prompt-text">बस नंबर टाइप करें, यह खुद चेक कर लेगा</p>
+
+    <div class="input-wrap">
+      <input type="number" id="answerInput" min="1" max="26" placeholder="?" inputmode="numeric" autocomplete="off">
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="controls">
+      <button class="btn-secondary" onclick="resetQuiz()">रीसेट करें</button>
+    </div>
+  </div>
+
+  <script>
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    let currentLetter = "";
+    let currentNumber = 0;
+    let correctScore = 0;
+    let wrongScore = 0;
+    let isLocked = false;
+
+    const letterEl = document.getElementById("letter");
+    const inputEl = document.getElementById("answerInput");
+    const feedbackEl = document.getElementById("feedback");
+    const correctEl = document.getElementById("correctCount");
+    const wrongEl = document.getElementById("wrongCount");
+
+    function nextQuestion() {
+      let randomIndex;
+      let newLetter;
+      do {
+        randomIndex = Math.floor(Math.random() * 26);
+        newLetter = letters[randomIndex];
+      } while (newLetter === currentLetter);
+
+      currentLetter = newLetter;
+      currentNumber = randomIndex + 1;
+      letterEl.textContent = currentLetter;
+      inputEl.value = "";
+      inputEl.className = "";
+      feedbackEl.textContent = "";
+      feedbackEl.className = "feedback";
+      isLocked = false;
+      inputEl.focus();
+    }
+
+    inputEl.addEventListener("input", function () {
+      if (isLocked) return;
+
+      const raw = inputEl.value.trim();
+      if (raw === "") return;
+
+      const userVal = parseInt(raw, 10);
+      const expectedLength = String(currentNumber).length;
+
+      // अगर सही जवाब 2-डिजिट का है (10-26) और यूज़र ने पहला अंक लिखा है:
+      // अगर वह 1 या 2 है, तो दूसरे अंक का इंतज़ार करें
+      if (expectedLength === 2 && raw.length === 1) {
+        if (userVal === 1 || userVal === 2) {
+          return;
+        }
+      }
+
+      // अगर यूज़र ने सही नंबर डाल दिया
+      if (userVal === currentNumber) {
+        isLocked = true;
+        correctScore++;
+        correctEl.textContent = correctScore;
+        inputEl.className = "is-correct";
+        feedbackEl.textContent = `सही! ${currentLetter} = ${currentNumber}`;
+        feedbackEl.className = "feedback right";
+        setTimeout(nextQuestion, 450);
+      } else {
+        // गलत जवाब
+        isLocked = true;
+        wrongScore++;
+        wrongEl.textContent = wrongScore;
+        inputEl.className = "is-wrong";
+        feedbackEl.textContent = `गलत! सही जवाब: ${currentLetter} = ${currentNumber}`;
+        feedbackEl.className = "feedback bad";
+        setTimeout(nextQuestion, 1100);
+      }
+    });
+
+    function resetQuiz() {
+      correctScore = 0;
+      wrongScore = 0;
+      correctEl.textContent = "0";
+      wrongEl.textContent = "0";
+      nextQuestion();
+    }
+
+    nextQuestion();
+  </script>
+
+</body>
+</html>
